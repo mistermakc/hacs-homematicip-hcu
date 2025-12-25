@@ -257,6 +257,61 @@ class HcuGarageDoorCover(HcuBaseEntity, CoverEntity):
         )
 
 
+class HcuImpulseCover(HcuBaseEntity, CoverEntity):
+    """Representation of an HCU Impulse Output Cover (e.g., HmIP-WGC garage door actuator)."""
+
+    PLATFORM = Platform.COVER
+
+    def __init__(
+        self,
+        coordinator: "HcuCoordinator",
+        client: HcuApiClient,
+        device_data: dict,
+        channel_index: str,
+        **kwargs: Any,
+    ):
+        super().__init__(coordinator, client, device_data, channel_index)
+
+        # Set entity name using the channel label
+        self._set_entity_name(channel_label=self._channel.get("label"))
+
+        self._attr_unique_id = f"{self._device_id}_{self._channel_index}_cover"
+
+        # Check the channel role to determine device class
+        channel_role = self._channel.get("channelRole")
+        if channel_role == "GARAGE_DOOR_ACTUATOR":
+            self._attr_device_class = CoverDeviceClass.GARAGE
+        else:
+            # Default to door if role is not explicitly set
+            self._attr_device_class = CoverDeviceClass.DOOR
+
+        # Impulse outputs are stateless (no position feedback)
+        # They send a pulse and we don't know the actual state
+        self._attr_supported_features = (
+            CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE
+        )
+        self._attr_assumed_state = True
+
+    @property
+    def is_closed(self) -> bool | None:
+        """Return None as impulse outputs are stateless."""
+        return None
+
+    async def async_open_cover(self, **kwargs) -> None:
+        """Trigger the impulse output (same action for open/close/toggle)."""
+        _LOGGER.info("Triggering impulse output for %s", self.entity_id)
+        await self._client.async_toggle_garage_door_state(
+            self._device_id, self._channel_index
+        )
+
+    async def async_close_cover(self, **kwargs) -> None:
+        """Trigger the impulse output (same action for open/close/toggle)."""
+        _LOGGER.info("Triggering impulse output for %s", self.entity_id)
+        await self._client.async_toggle_garage_door_state(
+            self._device_id, self._channel_index
+        )
+
+
 class HcuCoverGroup(HcuGroupBaseEntity, CoverEntity):
     """Representation of an HCU Cover (shutter or blind) group."""
 

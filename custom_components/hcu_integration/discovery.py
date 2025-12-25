@@ -75,6 +75,7 @@ async def async_discover_entities(
         "HcuWateringSwitch": switch,
         "HcuCover": cover,
         "HcuGarageDoorCover": cover,
+        "HcuImpulseCover": cover,
         "HcuDoorbellEvent": event,
         "HcuButtonEvent": event,
         "HcuLock": lock,
